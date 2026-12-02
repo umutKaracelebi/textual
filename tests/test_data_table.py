@@ -16,6 +16,7 @@ from textual.widgets.data_table import (
     CellKey,
     ColumnDoesNotExist,
     ColumnKey,
+    CursorType,
     DuplicateKey,
     Row,
     RowDoesNotExist,
@@ -176,6 +177,24 @@ async def test_empty_table_interactions():
             "enter", "up", "down", "left", "right", "home", "end", "pagedown", "pageup"
         )
         assert app.message_names == []
+
+
+@pytest.mark.parametrize("cursor_type", ["cell", "row", "column"])
+async def test_select_with_rows_but_no_columns(cursor_type: CursorType) -> None:
+    """Selecting must not raise when a table has rows but no columns.
+
+    Regression test for https://github.com/Textualize/textual/issues/6763
+    """
+    app = DataTableApp()
+    async with app.run_test() as pilot:
+        table = app.query_one(DataTable)
+        table.cursor_type = cursor_type
+        table.add_row()
+        await pilot.pause()
+        messages_before = list(app.message_names)
+        await pilot.press("enter")
+        await pilot.pause()
+        assert app.message_names == messages_before
 
 
 @pytest.mark.parametrize("show_header", [True, False])
